@@ -15,7 +15,7 @@ a {
 main {
   flex: 3;
   padding: 4rem 2rem;
-  min-width: 360px;
+  min-width: min(360px, calc(100% - 4rem));
   max-width: 900px;
 }
 
@@ -24,8 +24,16 @@ aside {
   padding: 4rem 2rem;
   font-size: 10pt;
   color: #444;
-  min-width: 300px;
+  min-width: min(300px, calc(100% - 4rem));
   max-width: 300px;
+}
+
+main img {
+  max-width: 100%;
+  height: auto;
+}
+main pre {
+  overflow-x: auto;
 }
 
 h1, h2, h3, h4, h5, h6 {

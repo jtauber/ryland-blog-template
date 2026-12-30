@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 
+import re
+import unicodedata
 from argparse import ArgumentParser
+from datetime import datetime
 from pathlib import Path
 from typing import Dict, Any
 from ryland import Ryland
@@ -32,7 +35,17 @@ POSTS_DIR = Path(__file__).parent / "posts"
 PAGES_DIR = Path(__file__).parent / "pages"
 
 
+def slugify(text: str) -> str:
+    """The form of a title or tag used in its address: letters and digits (in
+    any script), with a hyphen for each run of anything else. HTML tags and
+    apostrophes are left out."""
+    text = unicodedata.normalize("NFC", str(text).lower())
+    text = re.sub(r"<[^>]+>|['’]", "", text)
+    return re.sub(r"[\W_]+", "-", text).strip("-")
+
+
 tags = {}
+
 
 def collect_tags():
     def inner(ryland: Ryland, context: Dict[str, Any]) -> Dict[str, Any]:
@@ -42,7 +55,7 @@ def collect_tags():
                 tag,
                 {
                     "tag": tag,
-                    "url": f"/tag/{tag}/",
+                    "url": f"/tag/{slugify(tag)}/",
                     "posts": [],
                 },
             )
@@ -64,7 +77,7 @@ def calc_url():
     def inner(_: Ryland, context: Dict[str, Any]) -> Dict[str, Any]:
         date = get_context("frontmatter.date")(context)
         title = get_context("frontmatter.title")(context)
-        slug = title.lower().replace(" ", "-")
+        slug = slugify(title)
         if date:
             url = f"/{date:%Y}/{date:%m}/{date:%d}/{slug}/"
             return {**context, "url": url}
@@ -88,8 +101,8 @@ posts = sorted(
             load(post_file),
             markdown(frontmatter=True),
             excerpt(),
+            calc_url(),  # before collect_tags, which needs the URL
             collect_tags(),
-            calc_url(),
         )
         for post_file in POSTS_DIR.glob("*.md")
     ],
@@ -100,7 +113,14 @@ posts = sorted(
 for post in ryland.paginated(posts, fields=["url", "frontmatter"]):
     ryland.render(post, {"template_name": "post.html"})
 
+tags_by_url = {}
 for tag in tags.values():
+    other = tags_by_url.setdefault(tag["url"], tag)
+    if other is not tag:
+        raise SystemExit(
+            f"The tags {other['tag']!r} and {tag['tag']!r} have the same address, {tag['url']}"
+        )
+    tag["posts"].sort(key=lambda post: post["url"], reverse=True)
     ryland.render(tag, {"template_name": "tag.html"})
 
 ryland.render_template("home.html", "index.html", {"posts": posts})
@@ -111,6 +131,8 @@ ryland.render_template(
     feed_output,
     {
         "posts": posts,
-        "updated": posts[0]["source_modified"],
+        "updated": max(
+            (post["source_modified"] for post in posts), default=datetime.now()
+        ),
     },
 )

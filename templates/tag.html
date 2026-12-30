@@ -11,6 +11,7 @@
         <div class="post">
           <h2><a href="{{ calc_url(post) }}">{{ post.frontmatter.title }}</a></h2>
           <div>{{ post.excerpt }}</div>
+        </div>
       {% endfor %}
     {% else %}
       <p>No posts.</p>

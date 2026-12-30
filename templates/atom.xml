@@ -4,24 +4,24 @@
   <link href="{{ site.host }}{{ calc_url('/') }}" rel="alternate" type="text/html"/>
   <updated>{{ updated.astimezone().isoformat() }}</updated>
   <id>{{ site.host }}{{ calc_url(site.feed_url) }}</id>
-  <title type="html">{{ site.title }}</title>
+  <title type="html">{{ site.title | escape }}</title>
   {% if site.description %}
-    <subtitle>{{ site.description }}</subtitle>
+    <subtitle>{{ site.description | escape }}</subtitle>
   {% endif %}
   <author>
-    <name>{{ site.author }}</name>
+    <name>{{ site.author | escape }}</name>
   </author>
 
   {%- for post in posts -%}
   <entry>
-    <title type="html">{{ post.frontmatter.title }}</title>
-    <link href="{{ site.host }}{{ calc_url(post) }}" rel="alternate" type="text/html" title="{{ post.frontmatter.title }}"/>
+    <title type="html">{{ post.frontmatter.title | escape }}</title>
+    <link href="{{ site.host }}{{ calc_url(post) }}" rel="alternate" type="text/html" title="{{ post.frontmatter.title | striptags | escape }}"/>
     <published>{{ post.frontmatter.date.isoformat() }}</published>
     <updated>{{ post.source_modified.astimezone().isoformat() }}</updated>
     <id>{{ site.host }}{{ calc_url(post) }}</id>
     <content type="html" xml:base="{{ site.host }}{{ calc_url(post) }}">{{ post.content | escape }}</content>
     <author>
-      <name>{{ post.frontmatter.author }}</name>
+      <name>{{ (post.frontmatter.author or site.author) | escape }}</name>
     </author>
     <summary type="html">{{ post.excerpt | escape }}</summary>
   </entry>
